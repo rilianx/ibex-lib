@@ -93,10 +93,10 @@ contractors based on linear relaxations are among the most effective: the
 constraints are linearized over the box, by convex interval
 Taylor forms~\cite{araya2012xnewton} or affine
 arithmetic~\cite{ninin2015affine,araya2025hybridizing}, and each variable is
-minimized and maximized over the resulting polytope. In Ibex, an
-open-source C++ library for interval branch and bound and constraint
-programming over the reals built around the notion of
-contractor~\cite{chabert2009contractor}, this is the
+minimized and maximized over the resulting polytope. In
+Ibex~\cite{ibex,ninin2016ibex}, an open-source C++ library for interval
+branch and bound and constraint programming over the reals built around the
+notion of contractor~\cite{chabert2009contractor}, this is the
 polytope-hull contractor, the linear part of the X-Newton contractor, which we introduced
 in~\cite{araya2012xnewton}; we later combined the affine and Taylor-based
 relaxations~\cite{araya2025hybridizing}.
