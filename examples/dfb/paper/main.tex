@@ -1289,28 +1289,41 @@ SC (1.8 against 2.8 per LP); neither a tie-break toward the corners of the box
 inside the optimal face nor a short walk inside that face made SC end at such
 vertices.
 
-\paragraph{What did not pay.} The refinements of the dual method left out of
-SC (Section~\ref{sec:iter}), devex pricing and the long-step ratio test, help
-on some relaxations and hurt on others: on the bank they make a pass 1.3--1.5
-times faster on three of the band systems with the affine relaxation, and up to
-2.1 times slower on the same systems with \texttt{compo}, and on average they leave the time of the search unchanged
-(Section~\ref{sec:main}). Several ideas that use the certificate or the
-tableau beyond the pass did not pay on the whole benchmark either. Certificates of an
-ancestor box remain valid (Proposition~\ref{prop:valid}) but rarely prune what
-the node does not prune anyway. Truncating each LP when the certified bound of its current basis
-(Proposition~\ref{prop:mono}) is close to what the LP can still gain saves
-pivots ($\times0.84$) but weakens the contraction (nodes
-$\times1.39$--$1.60$). Propagating with HC4 in the middle of a pass, adding cutting planes at the LP
-optima, and a Lagrangian lower bound tightened with monotonicity arguments reduce the
-nodes or tighten bounds, but cost more than they save. Inheriting the basis of
-the parent node cuts the pivots of the first LP of a node by a factor of three
-or more, but the first LP is a small part of the node. Earlier versions of SC
-kept the whole tableau explicitly and perturbed the zero reduced costs of the
-highly dual-degenerate bound problems~\cite{koberstein2005dual}; with the
-other components in place both made SC slower. Doing more work inside a node
-did not change the search tree; what changed it was what is computed: the
-stability filter of the ratio test, the Farkas ray of the infeasible row, the
-tolerance.
+\paragraph{What did not pay.} We list the variants that we implemented and
+discarded, with their measured effect. Except for the first, they were
+measured during the development of SC, on earlier versions of the code and on
+subsets of the benchmark.
+\begin{itemize}
+\item \emph{Devex pricing and the long-step ratio test} in the dual method
+(Section~\ref{sec:iter}). Their effect depends on the relaxation: on the bank
+they make a pass 1.3--1.5 times faster on three of the systems with band
+structure with the affine relaxation, and up to 2.1 times slower on the same
+systems with \texttt{compo}; inside the search they change the CPU time by at
+most 1\% up to 30 rows (Section~\ref{sec:choices}).
+\item \emph{Stopping an LP early.} With the dual warm start the certified
+bound improves at every iteration (Proposition~\ref{prop:mono}), so an LP can
+be stopped as soon as that bound is close to an upper estimate of its
+optimum. This saves pivots ($\times0.84$) but weakens the contraction: the
+search needs 1.39--1.60 times as many nodes and 1.36--1.49 times the CPU time.
+\item \emph{Reusing certificates of an ancestor node.} They remain valid on
+the current box (Proposition~\ref{prop:valid}), but the boxes they prove empty
+are almost always proved empty by the LPs of the node as well.
+\item \emph{Inheriting the basis of the parent node} for the first LP of a
+node. It divides the pivots of that LP by three or more, but the first LP is a
+small part of the work of a node, and the CPU time does not decrease
+($\times1.00$--$1.10$).
+\item \emph{Doing more inside a node.} Three variants reduce the number of
+nodes but cost more than they save: running HC4 between two LPs of a pass (CPU
+$\times1.02$--$1.03$, same nodes); adding to the relaxation cutting planes at
+the LP optima (nodes $\times0.82$--$0.84$, CPU $\times1.18$--$1.24$); and
+improving the bounds given by the certificate with a Lagrangian bound refined
+by monotonicity (nodes $\times0.81$--$0.96$, CPU $\times1.6$--$3.5$).
+\item \emph{Implementation choices of earlier versions of SC}: keeping the
+whole simplex tableau explicitly, and perturbing the zero reduced costs of the
+bound problems, which are highly dual degenerate~\cite{koberstein2005dual}.
+Once the components described in Section~\ref{sec:simplex} were in place,
+both made SC slower.
+\end{itemize}
 
 \paragraph{Limits.} SC does not remove SoPlex entirely: it factorizes its
 basis, and updates the factors, with the LU code of SoPlex
