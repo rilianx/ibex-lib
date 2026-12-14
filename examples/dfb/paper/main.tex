@@ -68,15 +68,16 @@ basis and its factorization from one LP to the next, restores dual
 feasibility by moving nonbasic variables to their bounds instead of searching
 for a feasible starting basis, and returns the basis where it stops without
 verifying it, since every basis yields a valid bound. An incremental
-comparison of configurations inside one interval solver, from the open-source
-LP solver SoPlex used as a black box (the baseline) to SC, separates the gain
-of a careful integration of SoPlex from that of the dedicated simplex. On recorded passes of the contractor (a pass is
+comparison of configurations inside one interval solver, from a
+general-purpose LP solver, SoPlex, used as a black box (the baseline) to SC,
+separates the gain of a careful integration of that solver from that of the
+dedicated simplex. On recorded passes of the contractor (a pass is
 the sequence of LPs of one call), with relaxations of up to 30 rows, a pass of SC takes 0.39--0.42
-times the time of the baseline and 0.75--0.80 times that of the simplex of
-SoPlex driven directly, with comparable contraction; inside the search, the
+times the time of the baseline and 0.75--0.80 times that of the simplex engine
+of the general-purpose solver called directly, with comparable contraction; inside the search, the
 optimizer takes 0.77--0.79 times the CPU time of the baseline. On relaxations
-with more rows than variables SC is slower than SoPlex, which then represents
-the basis by rows, and choosing the engine per node by the size of the
+with more rows than variables SC is slower than that engine, which then
+represents the basis by rows, and choosing the engine per node by the size of the
 relaxation avoids that loss.
 \end{abstract}
 
@@ -113,9 +114,8 @@ and 16 on its systems of equations) and closely related, typically two or
 three pivots apart, and the contractor solves them at every node of the
 search. What matters is therefore the cost of a call more than the cost of a
 pivot. LP solvers support warm starts: with its basis kept between calls, the
-simplex of SoPlex~\cite{wunderling1996paralleler,gleixner2018scip}, the
-open-source LP solver of the Zuse Institute Berlin,
-needs fewer than two pivots per LP on these problems
+simplex of a state-of-the-art open-source solver needs fewer than two pivots
+per LP on these problems
 (Section~\ref{sec:bank}). Even so, a general-purpose solver handles each call
 as the solution of a new problem: it rebuilds its primal and dual vectors and
 those used to choose the entering and leaving variables (pricing), refactorizes the basis and verifies the solution before declaring an
@@ -137,11 +137,12 @@ basis; and the basis where an LP stops is used as it is, because the
 certificate, not the solver, guarantees the bound. We call this simplex
 \emph{self-certifying} (SC), in the sense that every basis it stops at, at any
 iteration, carries a valid certificate, which the contractor evaluates. We
-compare SC with the simplex engine of SoPlex called directly, bypassing its
-user interface (Section~\ref{sec:method}); this engine also
-keeps its basis between LPs. Against it, we find that what SC saves is mostly
-the per-call preparation of the LP: switching off the refactorization and the
-checks of SoPlex recovers little of the difference.
+compare SC with the simplex engine of a general-purpose solver called
+directly, bypassing its user interface (Section~\ref{sec:method}); this engine
+also keeps its basis between LPs. Against it, we find that what SC saves is
+mostly the per-call preparation of the LP: switching off the refactorization
+and the checks of the general-purpose solver recovers little of the
+difference.
 
 \paragraph{Positioning.} The certificate is not new: it is the safe bound of
 Neumaier and Shcherbina~\cite{neumaier2004safe}, applied to filtering with
@@ -173,19 +174,19 @@ Neumaier--Shcherbina bound and LP duality; we state them in
 Section~\ref{sec:dfb} because the design depends on them, not as new results.
 \item \emph{An incremental experimental comparison.} A sequence of
 configurations inside the same contractor, implemented in the interval solver
-Ibex~\cite{ibex,ninin2016ibex}, from SoPlex used as a black box to SC,
-separates what a careful integration of an existing
-solver achieves (merging twin rows, that is, rows of the relaxation that are
-proportional; tuning SoPlex; calling its simplex
-engine directly) from what the dedicated simplex adds, both on recorded passes, where
+Ibex~\cite{ibex,ninin2016ibex}, from the open-source LP solver
+SoPlex~\cite{wunderling1996paralleler,gleixner2018scip} used as a black box to
+SC, separates what a careful integration of an existing solver achieves
+(merging twin rows, that is, rows of the relaxation that are proportional;
+tuning the solver; calling its simplex engine directly) from what the dedicated simplex adds, both on recorded passes, where
 every configuration starts from the same boxes and relaxations, and inside the
 search (Section~\ref{sec:experiments}).
 \item \emph{An empirical characterization of where SC pays, and a hybrid
 contractor.} SC is faster than the simplex engine of SoPlex called directly on
 relaxations of up to about 30 rows, where the fixed cost of a call dominates,
-and slower on larger ones, where the pivots dominate and SoPlex works with a
-basis of the dimension of the variables instead of that of the rows (its row
-representation, Section~\ref{sec:background}). We measure that explanation and evaluate a contractor that
+and slower on larger ones, where the pivots dominate and that engine works
+with a basis of the dimension of the variables instead of that of the rows
+(the row representation, Section~\ref{sec:method}). We measure that explanation and evaluate a contractor that
 chooses the engine per node by the size of the relaxation
 (Sections~\ref{sec:experiments} and~\ref{sec:discussion}).
 \end{itemize}
@@ -271,15 +272,8 @@ SC uses standard ingredients, described by Koberstein~\cite{koberstein2005dual}
 for the dual method: the bounded-variable dual simplex with Harris' ratio
 test~\cite{harris1973devex}, and the revised method with a sparse LU
 factorization updated by the method of Forrest and
-Tomlin~\cite{forrest1972updated}. All of them are found in SoPlex, the
-solver against which we compare SC. SoPlex, designed by
-Wunderling~\cite{wunderling1996paralleler} and developed at the Zuse Institute
-Berlin as part of the SCIP Optimization Suite~\cite{gleixner2018scip},
-implements the primal and the dual revised simplex methods for bounded
-variables, and represents the basis in one of two ways: by columns, with a
-basis matrix of dimension $m$, the number of rows, or by rows, with one of
-dimension $n$, the number of variables; it chooses between them for each LP
-from the shape of the problem. A general-purpose solver also scales the LP (rescales rows
+Tomlin~\cite{forrest1972updated}; all of them are found in state-of-the-art
+simplex codes~\cite{wunderling1996paralleler}. A general-purpose solver also scales the LP (rescales rows
 and columns for numerical stability), presolves it (simplifies it before the
 simplex starts), and copies and checks it and its solution. None of these techniques is new; what differs is the setting in which they are used. A
 general-purpose implementation must return an accurate optimal solution of an
@@ -595,7 +589,7 @@ refactorize before declaring an optimum; the error of the factors is
 controlled only as far as pivoting requires.
 \end{enumerate}
 Section~\ref{sec:bank} measures what these principles are worth: against the
-simplex of SoPlex driven directly, most of the gain comes from (i), the
+simplex engine of a general-purpose solver called directly, most of the gain comes from (i), the
 avoided preparation of each LP, more than from the omitted checks.
 
 The name \emph{self-certifying} refers to (iii): SC does not compute the
@@ -822,13 +816,16 @@ move several nonbasic variables to their opposite bounds, were implemented and
 evaluated (Sections~\ref{sec:choices} and~\ref{sec:discussion}); SC keeps the
 simpler rules above.
 
-\paragraph{Factorization.} SC keeps a sparse LU factorization of $B$, computed by the factorization code
-of SoPlex and updated after each pivot by the Forrest--Tomlin
+\paragraph{Factorization.} SC keeps a sparse LU factorization of $B$, computed
+by the factorization code of an existing LP solver (that of SoPlex in our
+implementation, Section~\ref{sec:method}) and updated after each pivot by the Forrest--Tomlin
 method~\cite{forrest1972updated}, which reuses the FTRAN of the entering column.
 It refactorizes every 50 pivots (line~\ref{as:pivot}) and recomputes $x_B$
 from the factors every 32 (line~\ref{as:refresh}), to limit drift.
 With one slack per row, the basis of SC has dimension $m$, the number of rows:
-SC works in what SoPlex calls the column representation.
+in the terminology of simplex codes, SC works in the column representation of
+the basis, never in the row representation, of dimension $n$
+(Section~\ref{sec:method}).
 
 % =====================================================================
 \section{Experimental evaluation}\label{sec:experiments}
@@ -851,8 +848,15 @@ $\iv{\gamma}=\Abar^T\lambda$ applied to whatever multipliers the engine returns
 (its dual solution, or its Farkas ray if it reports infeasibility), and the
 same policy when an LP ends without an optimum: the multipliers where it
 stopped certify a weaker bound, and the pass continues
-(Section~\ref{sec:pass}). Each configuration, or rung, adds one change to the
-previous one; R2 and R3 each group several settings of SoPlex that serve the
+(Section~\ref{sec:pass}). The external solver is
+SoPlex~\cite{wunderling1996paralleler,gleixner2018scip}, the open-source LP
+solver of the Zuse Institute Berlin, part of the SCIP Optimization Suite and
+the default LP solver of Ibex. SoPlex implements the primal and the dual
+revised simplex methods for bounded variables, and represents the basis in one
+of two ways: by columns, with a basis matrix of dimension $m$, the number of
+rows, or by rows, with one of dimension $n$, the number of variables; it
+chooses between them for each LP from the shape of the problem. Each
+configuration, or rung, adds one change to the previous one; R2 and R3 each group several settings of SoPlex that serve the
 same change, tuning SoPlex and then bypassing its interface:
 \begin{enumerate}
 \item[R0] \emph{the baseline}: SoPlex~4.0.2, the version shipped with
@@ -1333,9 +1337,9 @@ The incremental comparison inside an interval solver shows that a careful integr
 existing solver already recovers about half of the cost of a pass, and that
 the dedicated simplex removes a further 20--25\% on relaxations of up to 30
 rows, where the fixed cost of a call dominates; in the optimizer this reduces
-the CPU time by about 8\% with respect to the best integration of SoPlex and by
+the CPU time by about 8\% with respect to the best integration of the general-purpose solver and by
 about 22\% with respect to the baseline. The gain does not extend to larger
-relaxations, where the pivots dominate and SoPlex works with a basis of the
+relaxations, where the pivots dominate and the general-purpose solver works with a basis of the
 dimension of the variables rather than of the rows. Choosing the engine per
 node by the size of the relaxation avoids that loss.
 
