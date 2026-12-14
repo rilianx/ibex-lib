@@ -71,8 +71,8 @@ verifying it, since every basis yields a valid bound. An incremental
 comparison of configurations in Ibex, from SoPlex, the open-source LP solver
 that Ibex uses by default, called through the LP interface of Ibex (the
 baseline), to SC, separates the gain of a careful integration of SoPlex from
-that of the dedicated simplex. On recorded passes of the
-contractor with relaxations of up to 30 rows, a pass of SC takes 0.39--0.42
+that of the dedicated simplex. On recorded passes of the contractor (a pass is
+the sequence of LPs of one call), with relaxations of up to 30 rows, a pass of SC takes 0.39--0.42
 times the time of the baseline and 0.75--0.80 times that of the simplex of
 SoPlex driven directly, with comparable contraction; inside the search, the
 optimizer takes 0.77--0.79 times the CPU time of the baseline. On relaxations
@@ -97,17 +97,19 @@ minimized and maximized over the resulting polytope. In Ibex, an
 open-source C++ library for interval branch and bound and constraint
 programming over the reals built around the notion of
 contractor~\cite{chabert2009contractor}, this is the
-polytope-hull contractor, the linear part of X-Newton, which we introduced
+polytope-hull contractor, the linear part of the X-Newton contractor, which we introduced
 in~\cite{araya2012xnewton}; we later combined the affine and Taylor-based
 relaxations~\cite{araya2025hybridizing}.
 
-Each call solves up to $2n$ linear programs over the same polytope, and the
+Each call solves up to $2n$ linear programs over the same polytope, a
+sequence that we call a \emph{pass}, and the
 rigor of the result cannot come from the LP solver, which works in floating
 point. Current implementations therefore treat the LP solver as a black box
 and certify its output a posteriori: the dual solution is turned into a safe
 bound by the Neumaier--Shcherbina procedure~\cite{neumaier2004safe}, and an
-infeasibility claim is accepted only if the returned Farkas ray passes the
-same verification.
+infeasibility claim is accepted only if the returned Farkas ray, a vector of
+multipliers that proves that the LP has no solution, passes the same
+verification.
 
 The computational difficulty does not lie in any single LP. The LPs of a node
 are small (a median of 5 rows on the optimization problems of our benchmark
@@ -119,8 +121,8 @@ simplex of SoPlex~\cite{wunderling1996paralleler,gleixner2018scip}, the
 open-source LP solver of the Zuse Institute Berlin that Ibex uses by default,
 needs fewer than two pivots per LP on these problems
 (Section~\ref{sec:bank}). Even so, a general-purpose solver handles each call
-as the solution of a new problem: it rebuilds its primal, dual and pricing
-vectors, refactorizes the basis and verifies the solution before declaring an
+as the solution of a new problem: it rebuilds its primal and dual vectors and
+those used to choose the entering and leaving variables (pricing), refactorizes the basis and verifies the solution before declaring an
 optimum. On LPs of a few pivots this fixed work is a large part of the cost
 of a call (Section~\ref{sec:bank}).
 
@@ -176,7 +178,8 @@ Section~\ref{sec:dfb} because the design depends on them, not as new results.
 \item \emph{An incremental experimental comparison.} A sequence of
 configurations inside the same contractor of Ibex, from SoPlex through the LP
 interface of Ibex to SC, separates what a careful integration of an existing
-solver achieves (merging twin rows, tuning SoPlex, calling its simplex
+solver achieves (merging twin rows, that is, rows of the relaxation that are
+proportional; tuning SoPlex; calling its simplex
 engine directly) from what the dedicated simplex adds, both on recorded passes, where
 every configuration starts from the same boxes and relaxations, and inside the
 search (Section~\ref{sec:experiments}).
@@ -254,7 +257,8 @@ that cost, and is compatible with the filtering and ordering rules of OBBT.
 \paragraph{Warm starts in interval methods.}
 Yamamura and coworkers~\cite{yamamura2002dual,yamamura2006dual} observed that
 the optimal tableau of the parent remains dual feasible after a bisection, and
-resume an LP emptiness test by the dual simplex method. Their warm start goes
+resume by the dual simplex method an LP emptiness test, which discards a box
+when its linear relaxation is infeasible. Their warm start goes
 from one node to the next: the objective is fixed and the box changes. Within
 a pass the situation is the converse: the objective changes from one LP to the
 next, and the box changes only by the bound just contracted, so the previous
@@ -278,8 +282,9 @@ variables, and represents the basis in one of two ways: by columns, with a
 basis matrix of dimension $m$, the number of rows, or by rows, with one of
 dimension $n$, the number of variables; it chooses between them for each LP
 from the shape of the problem. Ibex ships SoPlex~4.0.2 and calls it through its
-own LP interface, which adds scaling, presolving and the copies and checks of
-a general-purpose solver. None of these techniques is new; what differs is the setting in which they are used. A
+own LP interface. A general-purpose solver also scales the LP (rescales rows
+and columns for numerical stability), presolves it (simplifies it before the
+simplex starts), and copies and checks it and its solution. None of these techniques is new; what differs is the setting in which they are used. A
 general-purpose implementation must return an accurate optimal solution of an
 arbitrary LP: it verifies its solution, refactorizes the basis before
 declaring optimality, and runs a phase~1 when its starting basis is not
@@ -820,7 +825,8 @@ matter of efficiency, not of rigor: too wide, it weakens the contraction; too
 tight, the warm-started simplex reports infeasibility on boxes that are not
 empty, with rays that do not certify it. Standard refinements of the dual
 method, devex pricing for the leaving variable~\cite{harris1973devex} and the
-long-step ratio test~\cite{maros2003generalized}, were implemented and
+long-step ratio test~\cite{maros2003generalized}, which lets one dual iteration
+move several nonbasic variables to their opposite bounds, were implemented and
 evaluated (Sections~\ref{sec:choices} and~\ref{sec:discussion}); SC keeps the
 simpler rules above.
 
@@ -918,11 +924,13 @@ relaxation, \emph{small} if its merged relaxation has at most 30 rows on
 average over the nodes, and \emph{large} otherwise; these are the two size
 classes of the tables. For systems of
 equations we use the solver composition of Ibex (HC4, ACID, interval Newton
-when the system is square, and the linear contractor within a fixed point with
-HC4) with the LSmear bisector, on the 242 systems of the Ibex solver benchmark,
+when the system is square, and the linear contractor alternated with HC4 until
+the box shrinks by less than a given ratio) with the LSmear
+bisector~\cite{araya2018lsmear}, which chooses the variable to bisect from
+the multipliers of the linear relaxation, on the 242 systems of the Ibex solver benchmark,
 drawn from the COPRIN collection~\cite{coprin},
 that some configuration solves within 3600\,s, 2 seeds, 60\,s per run; for
-optimization, IbexOpt on the 240 problems of the Ibex optimization benchmark,
+optimization, IbexOpt, the optimizer of Ibex, on the 240 problems of the Ibex optimization benchmark,
 drawn from the COCONUT library~\cite{shcherbina2003benchmarking},
 that some configuration solves within 3600\,s, 4 seeds, 60\,s per run. Three
 of them, bearing, alkyl and alkylbis, are left out of the means: their narrow
@@ -1102,14 +1110,16 @@ merging leaves about as many rows as variables, SoPlex already works by
 columns, and forcing it to rows makes it slower (a pass of SC goes from 0.85
 to 0.79 times that of the bare simplex).
 
-\emph{Stalling} remains on a few systems: on Katsurabis-14, 17 of the
+\emph{Stalling}, a long sequence of degenerate pivots that do not change the
+vertex, remains on a few systems: on Katsurabis-14, 17 of the
 16\,562 LPs of SC, degenerate ones, pivot until the limit of 100 iterations,
 while the bare simplex reaches an optimum on all of its LPs. The primal steps
 of SC, with Dantzig's rule, have no device against stalling, such as the
 bound perturbation that SoPlex applies on degenerate steps.
 
 \emph{The systems with band structure} (Bratu, BroydenTri, BroydenBanded,
-DiscreteBoundary) are the third case: there SC makes several times the pivots
+DiscreteBoundary), whose equations each involve a few consecutive variables,
+are the third case: there SC makes several times the pivots
 of the bare simplex, up to eleven times on the six affine systems above 30
 rows, where both engines work by columns. Devex pricing and the long-step ratio
 test (Section~\ref{sec:iter}) help on them with the affine relaxation: they
@@ -1117,7 +1127,8 @@ bring a pass of SC from 0.71 to 0.55 times that of R0 on those six systems
 (the bare simplex: 0.47), but leave it at 1.51 times the bare simplex on the
 \texttt{compo} bank (geometric mean), and change little on the smaller
 relaxations. We have no explanation for these systems beyond the pivoting
-rules of SoPlex, its automatic pricer with the bound-flipping ratio test.
+rules of SoPlex: its automatic choice of the pricing rule, with the long-step
+(bound-flipping) ratio test.
 
 \begin{figure}[t]
 \centering
@@ -1227,7 +1238,9 @@ the threshold does not matter inside this range.
 % =====================================================================
 \subsection{Design choices of SC}\label{sec:choices}
 
-\paragraph{Warm start.} On systems of equations the rows are narrow slabs:
+\paragraph{Warm start.} On systems of equations the rows are narrow slabs, that
+is, the interval of each row is narrow compared with the range of the row over
+the box:
 measured inside the search (one seed, 60\,s, on 165 systems and 140
 optimization problems), the slack interval of a row covers on average 13\% of
 the range of the row over the box, against 48\% on optimization problems, and
@@ -1285,8 +1298,8 @@ ancestor box remain valid (Proposition~\ref{prop:valid}) but rarely prune what
 the node does not prune anyway. Truncating each LP when the certified bound of its current basis
 (Proposition~\ref{prop:mono}) is close to what the LP can still gain saves
 pivots ($\times0.84$) but weakens the contraction (nodes
-$\times1.39$--$1.60$). Propagating with HC4 in the middle of a pass, cuts at
-the LP optima, and a Lagrangian bound improved by monotonicity reduce the
+$\times1.39$--$1.60$). Propagating with HC4 in the middle of a pass, adding cutting planes at the LP
+optima, and a Lagrangian lower bound tightened with monotonicity arguments reduce the
 nodes or tighten bounds, but cost more than they save. Inheriting the basis of
 the parent node cuts the pivots of the first LP of a node by a factor of three
 or more, but the first LP is a small part of the node. Earlier versions of SC
