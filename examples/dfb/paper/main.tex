@@ -93,7 +93,10 @@ contractors based on linear relaxations are among the most effective: the
 constraints are linearized over the box, by convex interval
 Taylor forms~\cite{araya2012xnewton} or affine
 arithmetic~\cite{ninin2015affine,araya2025hybridizing}, and each variable is
-minimized and maximized over the resulting polytope. In Ibex this is the
+minimized and maximized over the resulting polytope. In Ibex, an
+open-source C++ library for interval branch and bound and constraint
+programming over the reals built around the notion of
+contractor~\cite{chabert2009contractor}, this is the
 polytope-hull contractor, the linear part of X-Newton, which we introduced
 in~\cite{araya2012xnewton}; we later combined the affine and Taylor-based
 relaxations~\cite{araya2025hybridizing}.
@@ -135,11 +138,12 @@ are recomputed; no LP needs a phase~1, the search for a feasible starting
 basis; and the basis where an LP stops is used as it is, because the
 certificate, not the solver, guarantees the bound. We call this simplex
 \emph{self-certifying} (SC), in the sense that every basis it stops at, at any
-iteration, carries a valid certificate, which the contractor evaluates. Against
-the simplex of SoPlex driven directly, which also keeps its basis between LPs,
-we find that what SC saves is mostly the per-call preparation of the LP:
-switching off the refactorization and the checks of SoPlex recovers little of
-the difference.
+iteration, carries a valid certificate, which the contractor evaluates. We
+compare SC with the simplex engine of SoPlex called directly, bypassing its
+user interface and that of Ibex (Section~\ref{sec:method}); this engine also
+keeps its basis between LPs. Against it, we find that what SC saves is mostly
+the per-call preparation of the LP: switching off the refactorization and the
+checks of SoPlex recovers little of the difference.
 
 \paragraph{Positioning.} The certificate is not new: it is the safe bound of
 Neumaier and Shcherbina~\cite{neumaier2004safe}, applied to filtering with
@@ -172,15 +176,16 @@ Section~\ref{sec:dfb} because the design depends on them, not as new results.
 \item \emph{An incremental experimental comparison.} A sequence of
 configurations inside the same contractor of Ibex, from SoPlex through the LP
 interface of Ibex to SC, separates what a careful integration of an existing
-solver achieves (merging twin rows, tuning SoPlex, driving its simplex
-directly) from what the dedicated simplex adds, both on recorded passes, where
+solver achieves (merging twin rows, tuning SoPlex, calling its simplex
+engine directly) from what the dedicated simplex adds, both on recorded passes, where
 every configuration starts from the same boxes and relaxations, and inside the
 search (Section~\ref{sec:experiments}).
 \item \emph{An empirical characterization of where SC pays, and a hybrid
-contractor.} SC is faster than the simplex of SoPlex driven directly on
+contractor.} SC is faster than the simplex engine of SoPlex called directly on
 relaxations of up to about 30 rows, where the fixed cost of a call dominates,
-and slower on larger ones, where the pivots dominate and SoPlex represents the
-basis by rows. We measure that explanation and evaluate a contractor that
+and slower on larger ones, where the pivots dominate and SoPlex works with a
+basis of the dimension of the variables instead of that of the rows (its row
+representation, Section~\ref{sec:background}). We measure that explanation and evaluate a contractor that
 chooses the engine per node by the size of the relaxation
 (Sections~\ref{sec:experiments} and~\ref{sec:discussion}).
 \end{itemize}
