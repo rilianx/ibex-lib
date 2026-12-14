@@ -2,7 +2,7 @@
 
 This folder holds the raw results of every experiment in
 *A self-certifying simplex for polytope-hull contraction in interval branch and bound*
-(`examples/dfb/paper/main.tex`), the scripts that ran them, and the scripts
+(`paper/main.tex` of <https://github.com/rilianx/ibex-sc>), the scripts that ran them, and the scripts
 that turn them into the tables. The code is in `examples/dfb` of the same
 commit.
 
@@ -127,7 +127,7 @@ commit that adds `work/S100`).
 | Table 1, dispersion rows (geometric mean with bootstrap interval, interquartile range) | `python3 bank_dispersion.py` |
 | Hybrid inside the search (offline threshold runs) | `python3 hyb_tab.py` (needs `escf` with R0: point `S` to a folder where `escf` links to `escf_c`) |
 | Offline threshold and SC over R3 by rows | `python3 umbral.py` (same remark) |
-| Figure 1, emulated work, weight of the pass | `OUT=examples/dfb/paper python3 fig_peso_emu.py` |
+| Figure 1, emulated work, weight of the pass | `OUT=<ibex-sc>/paper python3 fig_peso_emu.py` |
 | Side experiments of Section 5.1 (representation, patched SoPlex, tolerance) | `grandes_2026-11-11/an6.py` (runs: `job6.sh`, `run6/`, base in `run4/`) |
 
 The Katsurabis-14 split (`S/kat2`) was computed inline from the archived

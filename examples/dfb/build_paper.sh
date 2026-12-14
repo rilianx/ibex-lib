@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds the binaries used in the experiments of the SC paper
-# (examples/dfb/paper/main.tex):
+# (paper/main.tex of https://github.com/rilianx/ibex-sc):
 #   ibexopt_esc, ibexsolve_dfb_esc   the optimizer and the system solver
 #   ibexreplay_esc, ibexreplay_cmp   replay of the banks of passes
 #                                    (both are the same program: _cmp is the
