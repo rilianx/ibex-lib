@@ -16,7 +16,7 @@ and figure from the raw results.
 | `examples/dfb/` | the research code: the contractor `CtcDFBHull`, the simplex SC (`ibex_DFBSimplex*`, `ibex_DFBBasis*`), the drivers, and `build_paper.sh` |
 | (not here) | the paper itself, source and current PDF, is in `paper/` of <https://github.com/rilianx/ibex-sc>; this archive kept it in `examples/dfb/paper/` up to the tag `sc-paper-v1` |
 | `results/escalera_2026-11-06/` | raw results of every experiment, the scripts that ran them, the scripts that turn them into the tables, and the banks of passes |
-| `examples/sc_plugin/` | `CtcSC`, a standalone version of SC that builds against an installed Ibex (also at <https://github.com/rilianx/ibex-sc>) |
+| (not here) | `CtcSC`, a standalone version of SC that builds against an installed Ibex, is at <https://github.com/rilianx/ibex-sc>; this archive kept a copy in `examples/sc_plugin/` up to the tag `sc-paper-v1` |
 | everything else | Ibex 2.8.9 with the fork's changes, built in place by the experiments |
 
 ## Steps
