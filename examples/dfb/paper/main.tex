@@ -68,9 +68,10 @@ basis and its factorization from one LP to the next, restores dual
 feasibility by moving nonbasic variables to their bounds instead of searching
 for a feasible starting basis, and returns the basis where it stops without
 verifying it, since every basis yields a valid bound. An incremental
-comparison of configurations in Ibex, from SoPlex through the LP interface of
-Ibex (the baseline) to SC, separates the gain of a careful integration of
-SoPlex from that of the dedicated simplex. On recorded passes of the
+comparison of configurations in Ibex, from SoPlex, the open-source LP solver
+that Ibex uses by default, called through the LP interface of Ibex (the
+baseline), to SC, separates the gain of a careful integration of SoPlex from
+that of the dedicated simplex. On recorded passes of the
 contractor with relaxations of up to 30 rows, a pass of SC takes 0.39--0.42
 times the time of the baseline and 0.75--0.80 times that of the simplex of
 SoPlex driven directly, with comparable contraction; inside the search, the
@@ -110,8 +111,10 @@ are small (a median of 5 rows on the optimization problems of our benchmark
 and 16 on its systems of equations) and closely related, typically two or
 three pivots apart, and the contractor solves them at every node of the
 search. What matters is therefore the cost of a call more than the cost of a
-pivot. LP solvers support warm starts, and with its basis kept between calls
-the simplex of SoPlex needs fewer than two pivots per LP on these problems
+pivot. LP solvers support warm starts: with its basis kept between calls, the
+simplex of SoPlex~\cite{wunderling1996paralleler,gleixner2018scip}, the
+open-source LP solver of the Zuse Institute Berlin that Ibex uses by default,
+needs fewer than two pivots per LP on these problems
 (Section~\ref{sec:bank}). Even so, a general-purpose solver handles each call
 as the solution of a new problem: it rebuilds its primal, dual and pricing
 vectors, refactorizes the basis and verifies the solution before declaring an
@@ -261,8 +264,17 @@ SC uses standard ingredients, described by Koberstein~\cite{koberstein2005dual}
 for the dual method: the bounded-variable dual simplex with Harris' ratio
 test~\cite{harris1973devex}, and the revised method with a sparse LU
 factorization updated by the method of Forrest and
-Tomlin~\cite{forrest1972updated}, as in SoPlex~\cite{wunderling1996paralleler}.
-None of them is new; what differs is the setting in which they are used. A
+Tomlin~\cite{forrest1972updated}. All of them are found in SoPlex, the
+solver against which we compare SC. SoPlex, designed by
+Wunderling~\cite{wunderling1996paralleler} and developed at the Zuse Institute
+Berlin as part of the SCIP Optimization Suite~\cite{gleixner2018scip},
+implements the primal and the dual revised simplex methods for bounded
+variables, and represents the basis in one of two ways: by columns, with a
+basis matrix of dimension $m$, the number of rows, or by rows, with one of
+dimension $n$, the number of variables; it chooses between them for each LP
+from the shape of the problem. Ibex ships SoPlex~4.0.2 and calls it through its
+own LP interface, which adds scaling, presolving and the copies and checks of
+a general-purpose solver. None of these techniques is new; what differs is the setting in which they are used. A
 general-purpose implementation must return an accurate optimal solution of an
 arbitrary LP: it verifies its solution, refactorizes the basis before
 declaring optimality, and runs a phase~1 when its starting basis is not
@@ -859,10 +871,13 @@ the primal algorithm, did not help. SoPlex~8.1.0, the latest release, costs
 1.45--1.49 times as much per pass as 4.0.2, and 1.27--1.33 times without
 scaling, its best setting, with comparable contraction (135 instances of the
 banks of Section~\ref{sec:bank}).}
-\item[R3] \emph{the bare simplex}: the simplex of SoPlex driven directly through
-its \texttt{SPxSolver} class, the LP kept loaded, only the objective and the
-column bounds changed between LPs, without the checks, copies and
-unscaling of the \texttt{SoPlex} class; \texttt{SPxSolver} itself still
+\item[R3] \emph{the bare simplex}: SoPlex has two levels, the class
+\texttt{SoPlex}, its user interface, which scales and presolves the LP, keeps
+copies of it and checks and unscales the final solution, and the class
+\texttt{SPxSolver}, the simplex engine underneath. R3 drives
+\texttt{SPxSolver} directly, with the LP kept loaded and only the objective and
+the column bounds changed between LPs, so it skips the work of the
+\texttt{SoPlex} class; \texttt{SPxSolver} itself still
 refactorizes before declaring an optimum and checks the precision of its
 solution. It is the cheapest way we found to use SoPlex. As in R2, the rule of SoPlex chooses the representation of the
 basis: by columns (dimension $m$), or by rows (dimension $n$) when the
