@@ -68,10 +68,9 @@ basis and its factorization from one LP to the next, restores dual
 feasibility by moving nonbasic variables to their bounds instead of searching
 for a feasible starting basis, and returns the basis where it stops without
 verifying it, since every basis yields a valid bound. An incremental
-comparison of configurations in Ibex, from SoPlex, the open-source LP solver
-that Ibex uses by default, called through the LP interface of Ibex (the
-baseline), to SC, separates the gain of a careful integration of SoPlex from
-that of the dedicated simplex. On recorded passes of the contractor (a pass is
+comparison of configurations inside one interval solver, from the open-source
+LP solver SoPlex used as a black box (the baseline) to SC, separates the gain
+of a careful integration of SoPlex from that of the dedicated simplex. On recorded passes of the contractor (a pass is
 the sequence of LPs of one call), with relaxations of up to 30 rows, a pass of SC takes 0.39--0.42
 times the time of the baseline and 0.75--0.80 times that of the simplex of
 SoPlex driven directly, with comparable contraction; inside the search, the
@@ -93,12 +92,9 @@ contractors based on linear relaxations are among the most effective: the
 constraints are linearized over the box, by convex interval
 Taylor forms~\cite{araya2012xnewton} or affine
 arithmetic~\cite{ninin2015affine,araya2025hybridizing}, and each variable is
-minimized and maximized over the resulting polytope. In
-Ibex~\cite{ibex,ninin2016ibex}, an open-source C++ library for interval
-branch and bound and constraint programming over the reals built around the
-notion of contractor~\cite{chabert2009contractor}, this is the
-polytope-hull contractor, the linear part of the X-Newton contractor, which we introduced
-in~\cite{araya2012xnewton}; we later combined the affine and Taylor-based
+minimized and maximized over the resulting polytope. This is the
+\emph{polytope-hull} contractor, the linear part of the X-Newton contractor
+that we introduced in~\cite{araya2012xnewton}; we later combined the affine and Taylor-based
 relaxations~\cite{araya2025hybridizing}.
 
 Each call solves up to $2n$ linear programs over the same polytope, a
@@ -118,7 +114,7 @@ three pivots apart, and the contractor solves them at every node of the
 search. What matters is therefore the cost of a call more than the cost of a
 pivot. LP solvers support warm starts: with its basis kept between calls, the
 simplex of SoPlex~\cite{wunderling1996paralleler,gleixner2018scip}, the
-open-source LP solver of the Zuse Institute Berlin that Ibex uses by default,
+open-source LP solver of the Zuse Institute Berlin,
 needs fewer than two pivots per LP on these problems
 (Section~\ref{sec:bank}). Even so, a general-purpose solver handles each call
 as the solution of a new problem: it rebuilds its primal and dual vectors and
@@ -142,7 +138,7 @@ certificate, not the solver, guarantees the bound. We call this simplex
 \emph{self-certifying} (SC), in the sense that every basis it stops at, at any
 iteration, carries a valid certificate, which the contractor evaluates. We
 compare SC with the simplex engine of SoPlex called directly, bypassing its
-user interface and that of Ibex (Section~\ref{sec:method}); this engine also
+user interface (Section~\ref{sec:method}); this engine also
 keeps its basis between LPs. Against it, we find that what SC saves is mostly
 the per-call preparation of the LP: switching off the refactorization and the
 checks of SoPlex recovers little of the difference.
@@ -176,8 +172,9 @@ since every basis, optimal or not, yields a valid bound
 Neumaier--Shcherbina bound and LP duality; we state them in
 Section~\ref{sec:dfb} because the design depends on them, not as new results.
 \item \emph{An incremental experimental comparison.} A sequence of
-configurations inside the same contractor of Ibex, from SoPlex through the LP
-interface of Ibex to SC, separates what a careful integration of an existing
+configurations inside the same contractor, implemented in the interval solver
+Ibex~\cite{ibex,ninin2016ibex}, from SoPlex used as a black box to SC,
+separates what a careful integration of an existing
 solver achieves (merging twin rows, that is, rows of the relaxation that are
 proportional; tuning SoPlex; calling its simplex
 engine directly) from what the dedicated simplex adds, both on recorded passes, where
@@ -197,11 +194,12 @@ chooses the engine per node by the size of the relaxation
 \section{Background and related work}\label{sec:background}
 
 \paragraph{Interval solvers and linear relaxations.}
-Interval branch and bound alternates bisection with contraction. Ibex, on
-which we build, composes constraint propagation (HC4~\cite{benhamou1999revising}),
+Interval branch and bound alternates bisection with contraction, and its
+contractors~\cite{chabert2009contractor} are composed: constraint propagation
+(HC4~\cite{benhamou1999revising}),
 shaving-based consistencies such as ACID~\cite{neveu2015adaptive}, the interval
 Newton operator for square systems~\cite{neumaier1990interval}, and contractors
-based on linear relaxations~\cite{chabert2009contractor}, whose relaxation
+based on linear relaxations, whose relaxation
 comes from convex interval Taylor forms~\cite{araya2012xnewton}, from affine
 arithmetic~\cite{ninin2015affine}, or from both~\cite{araya2025hybridizing}.
 QUAD~\cite{lebbah2005quad} and GloptLab~\cite{domes2012rigorous} use linear
@@ -281,8 +279,7 @@ implements the primal and the dual revised simplex methods for bounded
 variables, and represents the basis in one of two ways: by columns, with a
 basis matrix of dimension $m$, the number of rows, or by rows, with one of
 dimension $n$, the number of variables; it chooses between them for each LP
-from the shape of the problem. Ibex ships SoPlex~4.0.2 and calls it through its
-own LP interface. A general-purpose solver also scales the LP (rescales rows
+from the shape of the problem. A general-purpose solver also scales the LP (rescales rows
 and columns for numerical stability), presolves it (simplifies it before the
 simplex starts), and copies and checks it and its solution. None of these techniques is new; what differs is the setting in which they are used. A
 general-purpose implementation must return an accurate optimal solution of an
@@ -483,14 +480,9 @@ No other outcome stops the pass, because any multipliers certify
 (Proposition~\ref{prop:valid}): an LP that stops at its iteration limit, or
 reports an infeasibility whose ray fails the residual test, still contracts
 with the multipliers it returns, if less than an optimal basis would. The
-polytope-hull contractor of Ibex~2.8.9 instead abandons the pass in both
-cases; we corrected it, the correction has been submitted to the Ibex
-distribution, and every configuration of Section~\ref{sec:experiments} uses
-it, including the one that stands for Ibex. Ibex limits SoPlex to 100
-iterations per LP, and every engine of Section~\ref{sec:experiments}, SC
-included, uses that limit.
+LPs are limited to 100 iterations each, whatever the engine.
 
-Two heuristic rules of the polytope-hull contractor of Ibex use the primal
+Two standard heuristic rules of polytope-hull contractors use the primal
 point $\hat z$ of the last LP solved to optimality. A bound already attained by
 that point, within a relative distance of $10^{-8}$, is
 \emph{skipped}~\cite{baharev2009distillation}: it is removed from $L$ without
@@ -844,7 +836,7 @@ SC works in what SoPlex calls the column representation.
 \subsection{Methodology}\label{sec:method}
 
 The experiments answer three questions. \emph{(Q1)} How much does each step,
-from an external LP solver as Ibex uses it to SC, reduce the cost of a pass of
+from an external LP solver used as a black box to SC, reduce the cost of a pass of
 the contractor, from the same input boxes and relaxations, and does it change
 the contraction? \emph{(Q2)} How much of that reduction reaches the CPU time of
 the whole solver? \emph{(Q3)} Where does SC stop paying, and why?
@@ -867,8 +859,12 @@ same change, tuning SoPlex and then bypassing its interface:
 Ibex and the one its documentation declares compatible, through the LP
 interface of Ibex, which stores the $n$ variable bounds as rows, with presolving on, the
 tolerance $10^{-9}$, the nearest bound first as in the contractor of Ibex, and
-at most 100 iterations per LP. It is the polytope-hull contractor of
-Ibex~2.8.9 with the correction of Section~\ref{sec:pass};
+at most 100 iterations per LP, the limit that Ibex sets. It is the
+polytope-hull contractor of Ibex~2.8.9 with one correction: that contractor
+abandons the pass when an LP stops at its iteration limit or reports an
+infeasibility that is not certified, while all our configurations continue
+with the multipliers returned (Section~\ref{sec:pass}); the correction has
+been submitted to the Ibex distribution;
 \item[R1] \emph{+ merging twin rows} (Section~\ref{sec:merge});
 \item[R2] \emph{+ a tuned SoPlex}: its own instance holding the box as column
 bounds, presolving off, the tolerance $10^{-6}$ for systems of equations and
@@ -910,7 +906,9 @@ Gurobi~12.0.3, with one thread, the dual simplex, the basis kept between LPs
 and no presolve, which cost 2.3--4.6 times as much.
 
 \paragraph{Benchmarks and setting.}
-Contractor and solvers are implemented in Ibex 2.8.9, with the affine and
+Contractor and solvers are implemented in Ibex~2.8.9~\cite{ibex,ninin2016ibex},
+an open-source C++ library for interval branch and bound built around
+contractors~\cite{chabert2009contractor}, with the affine and
 \texttt{compo} relaxations of Section~\ref{sec:dfb}. Optimization
 problems use the affine relaxation, since in preliminary experiments
 \texttt{compo} cost more than it saved with every engine; systems of
@@ -1331,7 +1329,7 @@ as one sequence on one basis, restore dual feasibility by relocation instead of
 a phase~1, and skip the verification and the refactorization that protect the
 output of a general-purpose solver.
 
-The incremental comparison inside Ibex shows that a careful integration of an
+The incremental comparison inside an interval solver shows that a careful integration of an
 existing solver already recovers about half of the cost of a pass, and that
 the dedicated simplex removes a further 20--25\% on relaxations of up to 30
 rows, where the fixed cost of a call dominates; in the optimizer this reduces
