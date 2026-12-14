@@ -123,7 +123,8 @@ commit that adds `work/S100`).
 | Table 1, systems over 30 rows with `compo` | `python3 bcmp_tab_c.py` |
 | Median pass times and contraction in Section 5.1 | `python3 bescf_extra_c.py` |
 | Effect of the order of R0 | `python3 r0c_tab.py` |
-| Table 2, solver | `python3 esc_fam_c.py` |
+| Table 2, solver (each column over one common set of runs, row $n$, R4/R3, bootstrap intervals) | `python3 esc_fam_comun.py` (`esc_fam_c.py` gives the earlier per-pair version) |
+| Table 1, dispersion rows (geometric mean with bootstrap interval, interquartile range) | `python3 bank_dispersion.py` |
 | Hybrid inside the search (offline threshold runs) | `python3 hyb_tab.py` (needs `escf` with R0: point `S` to a folder where `escf` links to `escf_c`) |
 | Offline threshold and SC over R3 by rows | `python3 umbral.py` (same remark) |
 | Figure 1, emulated work, weight of the pass | `OUT=examples/dfb/paper python3 fig_peso_emu.py` |
